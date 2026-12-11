@@ -1,256 +1,59 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>دمج صورتين بالذكاء الاصطناعي</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #0e0e11;
-      color: #f4f4f6;
-      font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
-      gap: 16px;
-    }
-    .card {
-      width: 100%;
-      max-width: 520px;
-      background: #18181f;
-      border: 1px solid #2b2b36;
-      border-radius: 16px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    label {
-      font-size: 14px;
-      font-weight: 600;
-      color: #d4d4df;
-      display: block;
-      margin-bottom: 6px;
-    }
-    input[type="text"], input[type="password"], textarea {
-      width: 100%;
-      background: #101015;
-      color: #fff;
-      border: 1px solid #323240;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
-      font-family: inherit;
-    }
-    textarea {
-      min-height: 82px;
-      resize: vertical;
-    }
-    .upload-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .upload-box {
-      background: #101015;
-      border: 1px dashed #3e3e50;
-      border-radius: 12px;
-      padding: 10px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .upload-box img {
-      width: 100%;
-      height: 140px;
-      object-fit: cover;
-      border-radius: 8px;
-      background: #1b1b24;
-    }
-    button, a.save-btn {
-      background: #16a34a;
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 12px 18px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-      text-decoration: none;
-    }
-    button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .result-box {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 6px;
-    }
-    .result-box img {
-      width: 100%;
-      border-radius: 12px;
-      border: 1px solid #2e2e3b;
-    }
-    .status {
-      font-size: 13px;
-      color: #a1a1b5;
-      min-height: 18px;
-    }
-  </style>
-</head>
-<body>
+const WORKER_URL = "https://YOUR-WORKER-SUBDOMAIN.workers.dev";
 
-  <div class="card">
-    <h2>تصوير مشترك بالذكاء الاصطناعي</h2>
-
-    <div>
-      <label for="apiKey">مفتاح Gemini API</label>
-      <input type="password" id="apiKey" placeholder="AIza..." />
-    </div>
-
-    <div class="upload-grid">
-      <div class="upload-box">
-        <label for="myFile">صورتك الشخصية</label>
-        <input type="file" id="myFile" accept="image/*" />
-        <img id="myPreview" alt="معاينة صورتك" />
-      </div>
-
-      <div class="upload-box">
-        <label for="friendFile">صورة الشخص الآخر</label>
-        <input type="file" id="friendFile" accept="image/*" />
-        <img id="friendPreview" alt="معاينة صورة الشخص" />
-      </div>
-    </div>
-
-    <div>
-      <label for="promptInput">وصف المشهد والدمج</label>
-      <textarea id="promptInput">Create a realistic candid photo of the two people from the two input images standing naturally side by side as if taking a photo together in real life. Keep their facial features, hair, and identity faithful to the original photos. Match lighting, shadows, skin tones, and camera depth of field seamlessly with no cutout edges or artificial glow.</textarea>
-    </div>
-
-    <button id="generateBtn">دمج الصورتين تلقائياً</button>
-    <div class="status" id="statusText"></div>
-
-    <div class="result-box" id="resultBox">
-      <img id="finalImg" alt="النتيجة النهائية" />
-      <a id="downloadBtn" class="save-btn" download="together-photo.png">تحميل الصورة النهائية</a>
-    </div>
-  </div>
-
-  <script>
-    const apiKeyInput = document.getElementById("apiKey");
-    const myFileInput = document.getElementById("myFile");
-    const friendFileInput = document.getElementById("friendFile");
-    const myPreview = document.getElementById("myPreview");
-    const friendPreview = document.getElementById("friendPreview");
-    const promptInput = document.getElementById("promptInput");
-    const generateBtn = document.getElementById("generateBtn");
-    const statusText = document.getElementById("statusText");
-    const resultBox = document.getElementById("resultBox");
-    const finalImg = document.getElementById("finalImg");
-    const downloadBtn = document.getElementById("downloadBtn");
-
-    function fileToBase64Part(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const base64 = reader.result.split(",")[1];
-          resolve({
-            inlineData: {
-              data: base64,
-              mimeType: file.type || "image/jpeg"
-            }
-          });
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+async function fileToPayload(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result.split(",")[1];
+      resolve({
+        base64,
+        mimeType: file.type || "image/jpeg"
       });
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+generateBtn.addEventListener("click", async () => {
+  const myFile = myFileInput.files?.[0];
+  const friendFile = friendFileInput.files?.[0];
+  const prompt = promptInput.value.trim();
+
+  if (!myFile || !friendFile) {
+    statusText.textContent = "يرجى اختيار الصورتين معاً قبل الدمج.";
+    return;
+  }
+
+  generateBtn.disabled = true;
+  resultBox.style.display = "none";
+  statusText.textContent = "جاري إرسال الصورتين والدمج عبر الخادم الآمن...";
+
+  try {
+    const [myImage, friendImage] = await Promise.all([
+      fileToPayload(myFile),
+      fileToPayload(friendFile)
+    ]);
+
+    const response = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ myImage, friendImage, prompt })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.error || "فشل الدمج");
     }
 
-    myFileInput.addEventListener("change", () => {
-      const file = myFileInput.files?.[0];
-      if (file) myPreview.src = URL.createObjectURL(file);
-    });
-
-    friendFileInput.addEventListener("change", () => {
-      const file = friendFileInput.files?.[0];
-      if (file) friendPreview.src = URL.createObjectURL(file);
-    });
-
-    generateBtn.addEventListener("click", async () => {
-      const apiKey = apiKeyInput.value.trim();
-      const myFile = myFileInput.files?.[0];
-      const friendFile = friendFileInput.files?.[0];
-      const prompt = promptInput.value.trim();
-
-      if (!apiKey) {
-        statusText.textContent = "يرجى إدخال مفتاح API أولاً.";
-        return;
-      }
-      if (!myFile || !friendFile) {
-        statusText.textContent = "يرجى اختيار الصورتين معاً قبل الدمج.";
-        return;
-      }
-
-      generateBtn.disabled = true;
-      resultBox.style.display = "none";
-      statusText.textContent = "جاري تجهيز الصور وإرسالها للذكاء الاصطناعي...";
-
-      try {
-        const [myPart, friendPart] = await Promise.all([
-          fileToBase64Part(myFile),
-          fileToBase64Part(friendFile)
-        ]);
-
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                myPart,
-                friendPart,
-                { text: prompt }
-              ]
-            }],
-            generationConfig: {
-              responseModalities: ["IMAGE", "TEXT"]
-            }
-          })
-        });
-
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data?.error?.message || "فشل طلب الدمج من الخادم.");
-        }
-
-        const parts = data?.candidates?.[0]?.content?.parts || [];
-        const imgPart = parts.find(p => p.inlineData?.data);
-
-        if (!imgPart) {
-          throw new Error("لم يتم إرجاع صورة في الاستجابة. جرّب تعديل الوصف.");
-        }
-
-        const mime = imgPart.inlineData.mimeType || "image/png";
-        const dataUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
-
-        finalImg.src = dataUrl;
-        downloadBtn.href = dataUrl;
-        resultBox.style.display = "flex";
-        statusText.textContent = "تم إنشاء الصورة بنجاح.";
-      } catch (err) {
-        statusText.textContent = "حدث خطأ: " + err.message;
-      } finally {
-        generateBtn.disabled = false;
-      }
-    });
-  </script>
-</body>
-</html>
+    const dataUrl = `data:${data.mimeType};base64,${data.imageBase64}`;
+    finalImg.src = dataUrl;
+    downloadBtn.href = dataUrl;
+    resultBox.style.display = "flex";
+    statusText.textContent = "تم الدمج بنجاح.";
+  } catch (err) {
+    statusText.textContent = "حدث خطأ: " + err.message;
+  } finally {
+    generateBtn.disabled = false;
+  }
+});
