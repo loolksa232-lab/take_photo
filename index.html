@@ -2,341 +2,255 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>تصور معي</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دمج صورتين بالذكاء الاصطناعي</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #0d0d0d;
-      color: #fff;
+      background: #0e0e11;
+      color: #f4f4f6;
       font-family: system-ui, -apple-system, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 14px;
+      padding: 20px;
+      gap: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: #18181f;
+      border: 1px solid #2b2b36;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #d4d4df;
+      display: block;
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="password"], textarea {
+      width: 100%;
+      background: #101015;
+      color: #fff;
+      border: 1px solid #323240;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 12px;
-      overscroll-behavior: none;
     }
-    .camera-box {
-      position: relative;
-      width: 100%;
-      max-width: 400px;
-      aspect-ratio: 9 / 16;
-      background: #1a1a1a;
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
-      touch-action: none; /* لمنع تمرير الصفحة أثناء سحب الصورة */
-    }
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scaleX(-1);
-      pointer-events: none;
-    }
-    /* صورتك القابلة للسحب والتكبير */
-    .my-overlay {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 58%;
-      height: auto;
-      cursor: grab;
-      user-select: none;
-      -webkit-user-drag: none;
-      transform-origin: center bottom;
-      touch-action: none;
-    }
-    .my-overlay:active {
-      cursor: grabbing;
-    }
-    .hint {
-      font-size: 13px;
-      color: #aaa;
-      text-align: center;
-    }
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      max-width: 400px;
-      background: #1a1a1a;
-      padding: 8px 14px;
+    .upload-box {
+      background: #101015;
+      border: 1px dashed #3e3e50;
       border-radius: 12px;
-    }
-    .slider-row input[type="range"] {
-      flex: 1;
-      accent-color: #00c853;
-    }
-    .controls {
+      padding: 10px;
+      text-align: center;
       display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
     }
-    button, a.download-btn {
-      background: #00c853;
+    .upload-box img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #1b1b24;
+    }
+    button, a.save-btn {
+      background: #16a34a;
       color: #fff;
       border: none;
-      padding: 12px 20px;
-      border-radius: 12px;
+      border-radius: 10px;
+      padding: 12px 18px;
       font-size: 15px;
-      font-weight: bold;
+      font-weight: 700;
       cursor: pointer;
+      text-align: center;
       text-decoration: none;
-      display: inline-block;
     }
-    button.secondary {
-      background: #2979ff;
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
-    button.dark {
-      background: #2b2b2b;
-    }
-    .preview-area {
+    .result-box {
       display: none;
       flex-direction: column;
-      align-items: center;
       gap: 12px;
-      max-width: 400px;
-      width: 100%;
+      margin-top: 6px;
     }
-    .preview-area img {
+    .result-box img {
       width: 100%;
-      border-radius: 18px;
-      border: 2px solid #00c853;
+      border-radius: 12px;
+      border: 1px solid #2e2e3b;
+    }
+    .status {
+      font-size: 13px;
+      color: #a1a1b5;
+      min-height: 18px;
     }
   </style>
 </head>
 <body>
 
-  <div class="hint" id="hintText">اسحب صورتي لتحريكها أو استخدم إصبعين للتكبير والتصغير</div>
+  <div class="card">
+    <h2>تصوير مشترك بالذكاء الاصطناعي</h2>
 
-  <!-- شاشة الكاميرا المباشرة -->
-  <div class="camera-box" id="cameraBox">
-    <video id="video" autoplay playsinline></video>
-    <!-- ضع رابط صورتك المفرغة PNG هنا -->
-    <img id="myPhoto" class="my-overlay" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQpLKGU6Lf4ZjmFOzCuNoTDD8NRxXTD7asce2hL8H6LpRzf2czPP5EE8QdY&s=10" crossorigin="anonymous" alt="صورتي" />
-  </div>
+    <div>
+      <label for="apiKey">مفتاح Gemini API</label>
+      <input type="password" id="apiKey" placeholder="AIza..." />
+    </div>
 
-  <!-- شريط تحكم إضافي بالحجم لسهولة الضبط -->
-  <div class="slider-row" id="sliderRow">
-    <span>الحجم</span>
-    <input type="range" id="scaleSlider" min="0.4" max="2.2" step="0.02" value="1" />
-    <button type="button" id="resetPosBtn" class="dark" style="padding: 6px 12px; font-size: 13px;">إعادة ضبط</button>
-  </div>
+    <div class="upload-grid">
+      <div class="upload-box">
+        <label for="myFile">صورتك الشخصية</label>
+        <input type="file" id="myFile" accept="image/*" />
+        <img id="myPreview" alt="معاينة صورتك" />
+      </div>
 
-  <div class="controls" id="liveControls">
-    <button id="captureBtn">📸 التقط الصورة</button>
-    <button id="switchCamBtn" class="secondary">🔄 تبديل الكاميرا</button>
-  </div>
+      <div class="upload-box">
+        <label for="friendFile">صورة الشخص الآخر</label>
+        <input type="file" id="friendFile" accept="image/*" />
+        <img id="friendPreview" alt="معاينة صورة الشخص" />
+      </div>
+    </div>
 
-  <!-- معاينة الصورة المدمجة وحفظها -->
-  <div class="preview-area" id="previewArea">
-    <img id="resultImg" alt="الصورة النهائية" />
-    <div class="controls">
-      <a id="downloadLink" class="download-btn" download="selfie-together.png">⬇️ حفظ الصورة</a>
-      <button id="retakeBtn" class="secondary">🔁 إعادة التصوير</button>
+    <div>
+      <label for="promptInput">وصف المشهد والدمج</label>
+      <textarea id="promptInput">Create a realistic candid photo of the two people from the two input images standing naturally side by side as if taking a photo together in real life. Keep their facial features, hair, and identity faithful to the original photos. Match lighting, shadows, skin tones, and camera depth of field seamlessly with no cutout edges or artificial glow.</textarea>
+    </div>
+
+    <button id="generateBtn">دمج الصورتين تلقائياً</button>
+    <div class="status" id="statusText"></div>
+
+    <div class="result-box" id="resultBox">
+      <img id="finalImg" alt="النتيجة النهائية" />
+      <a id="downloadBtn" class="save-btn" download="together-photo.png">تحميل الصورة النهائية</a>
     </div>
   </div>
 
-  <canvas id="canvas" style="display:none;"></canvas>
-
   <script>
-    const video = document.getElementById("video");
-    const myPhoto = document.getElementById("myPhoto");
-    const canvas = document.getElementById("canvas");
-    const captureBtn = document.getElementById("captureBtn");
-    const switchCamBtn = document.getElementById("switchCamBtn");
-    const cameraBox = document.getElementById("cameraBox");
-    const liveControls = document.getElementById("liveControls");
-    const sliderRow = document.getElementById("sliderRow");
-    const hintText = document.getElementById("hintText");
-    const previewArea = document.getElementById("previewArea");
-    const resultImg = document.getElementById("resultImg");
-    const downloadLink = document.getElementById("downloadLink");
-    const retakeBtn = document.getElementById("retakeBtn");
-    const scaleSlider = document.getElementById("scaleSlider");
-    const resetPosBtn = document.getElementById("resetPosBtn");
+    const apiKeyInput = document.getElementById("apiKey");
+    const myFileInput = document.getElementById("myFile");
+    const friendFileInput = document.getElementById("friendFile");
+    const myPreview = document.getElementById("myPreview");
+    const friendPreview = document.getElementById("friendPreview");
+    const promptInput = document.getElementById("promptInput");
+    const generateBtn = document.getElementById("generateBtn");
+    const statusText = document.getElementById("statusText");
+    const resultBox = document.getElementById("resultBox");
+    const finalImg = document.getElementById("finalImg");
+    const downloadBtn = document.getElementById("downloadBtn");
 
-    let currentFacing = "user";
-    let stream = null;
-
-    // متغيرات التحريك والتكبير
-    let posX = 0;
-    let posY = 0;
-    let scale = 1;
-
-    function updateTransform() {
-      myPhoto.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
-      scaleSlider.value = scale.toFixed(2);
+    function fileToBase64Part(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = reader.result.split(",")[1];
+          resolve({
+            inlineData: {
+              data: base64,
+              mimeType: file.type || "image/jpeg"
+            }
+          });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
-    // السحب والتكبير باللمس (إصبع واحد للسحب، إصبعان للتكبير)
-    let isDragging = false;
-    let startX = 0, startY = 0;
-    let initialPinchDist = null;
-    let initialScale = 1;
+    myFileInput.addEventListener("change", () => {
+      const file = myFileInput.files?.[0];
+      if (file) myPreview.src = URL.createObjectURL(file);
+    });
 
-    function getTouchDistance(touches) {
-      const dx = touches[0].clientX - touches[1].clientX;
-      const dy = touches[0].clientY - touches[1].clientY;
-      return Math.hypot(dx, dy);
-    }
+    friendFileInput.addEventListener("change", () => {
+      const file = friendFileInput.files?.[0];
+      if (file) friendPreview.src = URL.createObjectURL(file);
+    });
 
-    cameraBox.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 1) {
-        isDragging = true;
-        startX = e.touches[0].clientX - posX;
-        startY = e.touches[0].clientY - posY;
-      } else if (e.touches.length === 2) {
-        isDragging = false;
-        initialPinchDist = getTouchDistance(e.touches);
-        initialScale = scale;
+    generateBtn.addEventListener("click", async () => {
+      const apiKey = apiKeyInput.value.trim();
+      const myFile = myFileInput.files?.[0];
+      const friendFile = friendFileInput.files?.[0];
+      const prompt = promptInput.value.trim();
+
+      if (!apiKey) {
+        statusText.textContent = "يرجى إدخال مفتاح API أولاً.";
+        return;
       }
-    }, { passive: false });
-
-    cameraBox.addEventListener("touchmove", (e) => {
-      e.preventDefault();
-      if (e.touches.length === 1 && isDragging) {
-        posX = e.touches[0].clientX - startX;
-        posY = e.touches[0].clientY - startY;
-        updateTransform();
-      } else if (e.touches.length === 2 && initialPinchDist) {
-        const currentDist = getTouchDistance(e.touches);
-        scale = Math.min(2.5, Math.max(0.35, initialScale * (currentDist / initialPinchDist)));
-        updateTransform();
+      if (!myFile || !friendFile) {
+        statusText.textContent = "يرجى اختيار الصورتين معاً قبل الدمج.";
+        return;
       }
-    }, { passive: false });
 
-    cameraBox.addEventListener("touchend", () => {
-      isDragging = false;
-      initialPinchDist = null;
-    });
+      generateBtn.disabled = true;
+      resultBox.style.display = "none";
+      statusText.textContent = "جاري تجهيز الصور وإرسالها للذكاء الاصطناعي...";
 
-    // السحب بالماوس على الكمبيوتر
-    myPhoto.addEventListener("mousedown", (e) => {
-      isDragging = true;
-      startX = e.clientX - posX;
-      startY = e.clientY - posY;
-    });
-
-    window.addEventListener("mousemove", (e) => {
-      if (!isDragging) return;
-      posX = e.clientX - startX;
-      posY = e.clientY - startY;
-      updateTransform();
-    });
-
-    window.addEventListener("mouseup", () => {
-      isDragging = false;
-    });
-
-    // التحكم بالحجم عبر الشريط
-    scaleSlider.addEventListener("input", (e) => {
-      scale = parseFloat(e.target.value);
-      updateTransform();
-    });
-
-    // إعادة ضبط المكان والحجم
-    resetPosBtn.addEventListener("click", () => {
-      posX = 0;
-      posY = 0;
-      scale = 1;
-      updateTransform();
-    });
-
-    // تشغيل الكاميرا
-    async function startCamera() {
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-      }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: currentFacing },
-          audio: false
+        const [myPart, friendPart] = await Promise.all([
+          fileToBase64Part(myFile),
+          fileToBase64Part(friendFile)
+        ]);
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                myPart,
+                friendPart,
+                { text: prompt }
+              ]
+            }],
+            generationConfig: {
+              responseModalities: ["IMAGE", "TEXT"]
+            }
+          })
         });
-        video.srcObject = stream;
-        video.style.transform = currentFacing === "user" ? "scaleX(-1)" : "scaleX(1)";
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error?.message || "فشل طلب الدمج من الخادم.");
+        }
+
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const imgPart = parts.find(p => p.inlineData?.data);
+
+        if (!imgPart) {
+          throw new Error("لم يتم إرجاع صورة في الاستجابة. جرّب تعديل الوصف.");
+        }
+
+        const mime = imgPart.inlineData.mimeType || "image/png";
+        const dataUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
+
+        finalImg.src = dataUrl;
+        downloadBtn.href = dataUrl;
+        resultBox.style.display = "flex";
+        statusText.textContent = "تم إنشاء الصورة بنجاح.";
       } catch (err) {
-        alert("تعذر الوصول إلى الكاميرا. تأكد من فتح الصفحة عبر رابط HTTPS ومنح صلاحية الكاميرا.");
+        statusText.textContent = "حدث خطأ: " + err.message;
+      } finally {
+        generateBtn.disabled = false;
       }
-    }
-
-    switchCamBtn.addEventListener("click", () => {
-      currentFacing = currentFacing === "user" ? "environment" : "user";
-      startCamera();
     });
-
-    // التقاط الصورة ودمجها بدقة حسب الموضع والحجم الجديدين
-    captureBtn.addEventListener("click", () => {
-      const boxRect = cameraBox.getBoundingClientRect();
-      const width = 1080;
-      const height = Math.round((boxRect.height / boxRect.width) * width);
-
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-
-      // 1. رسم إطار الكاميرا
-      const videoRatio = video.videoWidth / video.videoHeight;
-      const canvasRatio = width / height;
-      let drawW, drawH, offsetX, offsetY;
-
-      if (videoRatio > canvasRatio) {
-        drawH = height;
-        drawW = height * videoRatio;
-        offsetX = (width - drawW) / 2;
-        offsetY = 0;
-      } else {
-        drawW = width;
-        drawH = width / videoRatio;
-        offsetX = 0;
-        offsetY = (height - drawH) / 2;
-      }
-
-      ctx.save();
-      if (currentFacing === "user") {
-        ctx.translate(width, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(video, offsetX, offsetY, drawW, drawH);
-      ctx.restore();
-
-      // 2. رسم صورتك بنفس الإحداثيات والحجم الظاهرين على الشاشة
-      const overlayRect = myPhoto.getBoundingClientRect();
-      const ratio = width / boxRect.width;
-      const ovX = (overlayRect.left - boxRect.left) * ratio;
-      const ovY = (overlayRect.top - boxRect.top) * ratio;
-      const ovW = overlayRect.width * ratio;
-      const ovH = overlayRect.height * ratio;
-
-      ctx.drawImage(myPhoto, ovX, ovY, ovW, ovH);
-
-      // 3. إظهار النتيجة وتجهيز رابط التحميل
-      const dataUrl = canvas.toDataURL("image/png");
-      resultImg.src = dataUrl;
-      downloadLink.href = dataUrl;
-
-      cameraBox.style.display = "none";
-      liveControls.style.display = "none";
-      sliderRow.style.display = "none";
-      hintText.style.display = "none";
-      previewArea.style.display = "flex";
-    });
-
-    retakeBtn.addEventListener("click", () => {
-      previewArea.style.display = "none";
-      cameraBox.style.display = "block";
-      liveControls.style.display = "flex";
-      sliderRow.style.display = "flex";
-      hintText.style.display = "block";
-    });
-
-    startCamera();
   </script>
 </body>
 </html>
